@@ -6,6 +6,7 @@ layout kernel
 set non-stop off
 set displaced-stepping off
 set debug remote 1
+set substitute-path /home/builder/cache/build/linux-6.12 /workspaces/phillipdavis/build/images/linux-6.12
 
 # Load symbols from the kernel ELF, and offset them by its entrypoint
 symbol-file -o 0x100000 /workspaces/phillipdavis/build/images/vmlinux-dhyve-compressed
