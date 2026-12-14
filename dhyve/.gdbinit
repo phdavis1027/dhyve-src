@@ -1,3 +1,8 @@
+# Fancy stack-viewer UI element
+source stack_window.py
+tui new-layout kernel {-horizontal asm 2 { regs 1 stack 1 } 1} 3 status 0 cmd 1
+layout kernel
+
 set non-stop off
 set displaced-stepping off
 set debug remote 1
@@ -14,4 +19,3 @@ define symbols-decompressed
 end
 
 target remote localhost:1234
-
