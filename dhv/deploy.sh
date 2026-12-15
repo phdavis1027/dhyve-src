@@ -3,7 +3,7 @@
 # Stop execution immediately if any command (like cargo install or build) fails
 set -e
 
-SERVER="root@ServerHost"
+SERVER="root@aethelred"
 
 echo -e "\n[1/4] Installing latest dhv locally..."
 cargo install --path ./crates/dhv
