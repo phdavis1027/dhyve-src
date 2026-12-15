@@ -391,6 +391,26 @@ async fn run_inner(
             .spawn()
             .map_err(|e| anyhow::anyhow!("failed to spawn bhyve: {}", e))?;
 
+        let formatted_args = bhyve_args
+            .iter()
+            .map(String::to_owned)
+            .reduce(|a, s| format!("{a} {s}"))
+            .unwrap_or("".to_string())
+            .clone();
+
+        emit(
+            response_tx,
+            Stream::Stdout,
+            &format!(
+                "   Testing command: PATH={} LD_LIBRARY_PATH={} {} {}",
+                format!("{}:/usr/local/bin:/usr/bin:/bin", build_path),
+                &workspace_lib_dir,
+                &bhyve_bin,
+                formatted_args
+            ),
+        )
+        .await;
+
         // Record the PID of the first run for cancellation; update for each run.
         if let Some(pid) = child.id() {
             let mut guard = running_pid.lock().unwrap();
