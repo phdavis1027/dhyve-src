@@ -79,3 +79,4 @@ test-layers/**/container-images/
 *.log
 
 dhv/target
+/**/.dhv.toml
