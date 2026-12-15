@@ -11,7 +11,7 @@ pub async fn run(yes: bool) -> Result<()> {
         if yes {
             return crate::remote::relay(&cfg, &["clean", "--yes"]).await;
         }
-        return crate::remote::relay(&cfg, &["clean"]).await;
+        anyhow::bail!("remote `dhv clean` require '-y/--yes'");
     }
 
     if !yes {
