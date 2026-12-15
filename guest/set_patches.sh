@@ -2,7 +2,7 @@
 # set_patches.sh - Configure which patches are enabled in APKBUILD
 #
 # Usage: ./set_patches.sh <patch-list>
-#   patch-list: comma-separated list of patch numbers (1-26)
+#   patch-list: comma-separated list of patch numbers (1-27)
 #   or "all" for all patches, or "none" for no patches
 
 set -e
@@ -43,10 +43,11 @@ PATCH_FILES="
 0024-dhyve-vmgenid-no-rng.patch
 0025-dhyve-vmgenid-no-devm-kmalloc.patch
 0026-dhyve-spurious-fault-trace.patch
+0027-dhyve-decompressor-dwarf.patch
 "
 
 if [ "$1" = "all" ]; then
-    ENABLED="1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26"
+    ENABLED="1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27"
 elif [ "$1" = "none" ]; then
     ENABLED=""
 else
