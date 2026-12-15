@@ -534,6 +534,7 @@ async fn prepare_runtime(
         max_branches: config.test.max_branches.clone(),
         seed: "0".to_string(),
         verbose: false,
+        gdb: None,
         timeout: config.test.timeout,
         queued_at: Utc::now(),
         response_tx: tx,

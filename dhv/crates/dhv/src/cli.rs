@@ -532,6 +532,10 @@ pub struct TestArgs {
     #[arg(long)]
     pub runs: Option<u32>,
 
+    /// Run one VM and listen for GDB using bhyve's debugger endpoint syntax.
+    #[arg(short = 'G')]
+    pub gdb: Option<String>,
+
     /// Stop the remaining runs as soon as any completed pair diverges.
     #[arg(long, default_value_t = false)]
     pub fail_fast_on_divergence: bool,

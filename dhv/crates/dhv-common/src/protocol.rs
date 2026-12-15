@@ -26,6 +26,8 @@ pub enum ClientMessage {
         fail_fast_on_divergence: Option<bool>,
         /// Whether to emit verbose debug output while running tests.
         verbose: Option<bool>,
+        /// A bhyve GDB endpoint. Its presence limits the job to one run.
+        gdb: Option<String>,
     },
     /// Ask for the current queue snapshot.
     QueryQueue,

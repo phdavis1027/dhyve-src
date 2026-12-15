@@ -359,8 +359,12 @@ async fn run_inner(
             format!("deterministic.state_mem={}", state_mem),
             "-o".into(),
             format!("deterministic.state_devices={}", state_devices),
-            vm_name.clone(),
         ]);
+
+        if let Some(gdb) = &job.gdb {
+            bhyve_args.push(format!("-G{}", gdb));
+        }
+        bhyve_args.push(vm_name.clone());
 
         if job.verbose {
             emit(
@@ -419,7 +423,11 @@ async fn run_inner(
 
         emit(response_tx, Stream::Stdout, &format!("  Run {} ...\n", i)).await;
 
-        let per_run_timeout = Duration::from_secs(timeout_secs);
+        let per_run_timeout = match job.gdb {
+            Some(_) => Duration::MAX,
+            None => Duration::from_secs(timeout_secs),
+        };
+
         let notified = Arc::clone(cancel_notify);
         let wait_result = tokio::select! {
             res = timeout(per_run_timeout, child.wait()) => res.map(|r| r.map(|_| ())).map_err(|_| ()),

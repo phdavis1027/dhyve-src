@@ -35,6 +35,9 @@ pub async fn run(args: TestArgs) -> Result<()> {
             runs_str = r.to_string();
             relay_args.extend_from_slice(&["--runs", &runs_str]);
         }
+        if let Some(ref gdb) = args.gdb {
+            relay_args.extend_from_slice(&["-G", gdb]);
+        }
         if args.fail_fast_on_divergence {
             relay_args.extend_from_slice(&["--fail-fast-on-divergence"]);
         }
@@ -82,6 +85,7 @@ pub async fn run(args: TestArgs) -> Result<()> {
             seed,
             fail_fast_on_divergence: Some(args.fail_fast_on_divergence),
             verbose: Some(verbose),
+            gdb: args.gdb,
         },
     )
     .await?;

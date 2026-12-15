@@ -37,6 +37,7 @@ pub struct PendingJob {
     pub max_branches: String,
     pub seed: String,
     pub verbose: bool,
+    pub gdb: Option<String>,
     /// Per-run timeout in seconds.
     pub timeout: u64,
     pub queued_at: DateTime<Utc>,
@@ -180,6 +181,7 @@ impl Daemon {
                 seed,
                 fail_fast_on_divergence,
                 verbose,
+                gdb,
             } => {
                 self.handle_enqueue(
                     &mut stream,
@@ -190,6 +192,7 @@ impl Daemon {
                     seed,
                     fail_fast_on_divergence,
                     verbose,
+                    gdb,
                 )
                 .await
             }
@@ -244,12 +247,17 @@ impl Daemon {
         seed: Option<String>,
         fail_fast_on_divergence: Option<bool>,
         verbose: Option<bool>,
+        gdb: Option<String>,
     ) -> Result<()> {
         let test_id = Uuid::new_v4().simple().to_string()[..8].to_string();
         let (tx, mut rx) = mpsc::channel::<ServerMessage>(64);
         let cancel_notify = Arc::new(Notify::new());
 
-        let runs = runs.unwrap_or(self.config.test.runs);
+        let runs = if gdb.is_some() {
+            1
+        } else {
+            runs.unwrap_or(self.config.test.runs)
+        };
         let max_branches = max_branches.unwrap_or_else(|| self.config.test.max_branches.clone());
         let timeout = timeout.unwrap_or(self.config.test.timeout);
         let seed = seed.unwrap_or_else(|| "0".to_string());
@@ -281,6 +289,7 @@ impl Daemon {
                 max_branches,
                 seed,
                 verbose,
+                gdb,
                 timeout,
                 queued_at: Utc::now(),
                 response_tx: tx,
@@ -556,6 +565,7 @@ impl Daemon {
             max_branches: self.config.test.max_branches.clone(),
             seed: "0".to_string(),
             verbose: false,
+            gdb: None,
             timeout: self.config.test.timeout,
             queued_at: Utc::now(),
             response_tx: tx,
@@ -724,6 +734,7 @@ impl Daemon {
             max_branches: self.config.test.max_branches.clone(),
             seed: "0".to_string(),
             verbose: false,
+            gdb: None,
             timeout: self.config.test.timeout,
             queued_at: Utc::now(),
             response_tx: tx,
