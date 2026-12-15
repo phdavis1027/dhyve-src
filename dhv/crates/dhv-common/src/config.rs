@@ -78,6 +78,10 @@ pub struct TestConfig {
 /// skipped with a warning rather than aborting the push.
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct ArtifactsConfig {
+    /// Path to `vmlinux-dhyve-compressed` (relative to repo root or absolute).
+    pub vmlinux_compressed: Option<PathBuf>,
+    /// Path to `vmlinux-dhyve` (relative to repo root or absolute).
+    pub vmlinux: Option<PathBuf>,
     /// Path to `vmlinuz-dhyve` (relative to repo root or absolute).
     pub vmlinuz: Option<PathBuf>,
     /// Path to `System.map-dhyve` for RIP translation.

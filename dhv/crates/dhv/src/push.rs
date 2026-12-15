@@ -47,6 +47,11 @@ pub async fn rsync_all(config: &Config, repo_root: &Path) -> Result<()> {
         );
 
         let pairs: Vec<(Option<&PathBuf>, &str)> = vec![
+            (
+                artifacts.vmlinux_compressed.as_ref(),
+                "vmlinux-dhyve-compressed",
+            ),
+            (artifacts.vmlinux.as_ref(), "vmlinux-dhyve"),
             (artifacts.vmlinuz.as_ref(), "vmlinuz-dhyve"),
             (artifacts.system_map.as_ref(), "System.map-dhyve"),
             (artifacts.initramfs.as_ref(), "initramfs-dhyve"),

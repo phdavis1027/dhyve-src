@@ -79,4 +79,5 @@ test-layers/**/container-images/
 *.log
 
 dhv/target
-/**/.dhv.toml
+**/.dhv.toml
+/guest/vmlinux-*
