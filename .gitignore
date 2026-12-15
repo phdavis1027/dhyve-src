@@ -81,3 +81,4 @@ test-layers/**/container-images/
 dhv/target
 **/.dhv.toml
 /guest/vmlinux-*
+**/.dhv.toml

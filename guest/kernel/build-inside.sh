@@ -3,12 +3,13 @@ set -ex
 
 ALPINE_VERSION="3.21"
 
-# Cache directories (mounted as Docker volumes by build_kernel.sh)
-#   /home/builder/cache/build  - compiled kernel objects (survives between runs)
-#   /var/cache/distfiles       - downloaded source tarballs
-#   /var/cache/apk             - Alpine package downloads
+# Build directories mounted by build_kernel.sh
+#   /home/builder/cache/build  - host-visible source and compiled objects
+#   /var/cache/distfiles       - downloaded source tarballs Docker volume
+#   /var/cache/apk             - Alpine package downloads Docker volume
 CACHE_BUILD="/home/builder/cache/build"
 ARTIFACTS_DIR="/home/builder/artifacts"
+SRCDEST="/var/cache/distfiles"
 
 # Ensure Alpine repos are configured
 cat > /etc/apk/repositories << EOF
@@ -71,33 +72,19 @@ mkdir -p "$ARTIFACTS_DIR"
 chown builder:builder "$ARTIFACTS_DIR"
 chmod 777 /var/cache/distfiles
 
-# Set parallel job count for kernel make (leave one CPU free for system
-# responsiveness). On 8-core OrbStack this gives -j7, dropping cold build
-# time from ~1-2h to ~15-25min.
 export MAKEFLAGS="-j$(($(nproc)-1))"
 
-# Build the package (no -r: deps already installed above)
-#
-# SRCDEST: where abuild stores downloaded source tarballs.
-#          Mounted from the dhyve-kernel-distfiles Docker volume so the
-#          kernel tarball (~130MB) is only downloaded once.
-#
-# BUILDDIR: where abuild unpacks sources and runs the build.
-#           Mounted from the dhyve-kernel-build Docker volume.  The kernel
-#           Makefile's dependency tracking means only translation units
-#           affected by changed config symbols are recompiled on subsequent
-#           runs, dropping build time from ~1-2h to ~5-15min.
 abuild_rc=0
 su builder -c "
     set -ex
     cd /home/builder/build
     export REPODEST=/home/builder/packages
-    export SRCDEST=/var/cache/distfiles
-    export BUILDDIR=${CACHE_BUILD}
+    export SRCDEST=${SRCDEST}
+    export srcdir=${CACHE_BUILD}
     export ARTIFACTS_DIR=${ARTIFACTS_DIR}
     export MAKEFLAGS='${MAKEFLAGS}'
     abuild checksum
-    abuild
+    abuild -K
 " || abuild_rc=$?
 
 if [ "$abuild_rc" -ne 0 ]; then

@@ -6,12 +6,13 @@
 # build the linux-dhyve kernel package. The output APKs are placed in
 # ./kernel/packages/.
 #
-# Build artefacts are cached in named Docker volumes so that incremental
-# rebuilds (e.g. config-only changes) reuse existing compiled objects and
-# finish in minutes rather than hours.
+# Build artefacts are cached so that incremental rebuilds (e.g. config-only
+# changes) reuse existing compiled objects and finish in minutes rather than
+# hours. The build tree is bind-mounted from ./kernel/prepared-source/ so the
+# prepared kernel source is available on the host.
 #
-# Cache volumes (created automatically on first run):
-#   dhyve-kernel-build      - compiled kernel objects (BUILDDIR / srcdir)
+# Cache storage:
+#   kernel/prepared-source  - prepared source and compiled objects (srcdir)
 #   dhyve-kernel-distfiles  - downloaded source tarballs (/var/cache/distfiles)
 #   dhyve-kernel-apk-cache  - Alpine package downloads (/var/cache/apk)
 #
@@ -26,10 +27,11 @@
 #   ./build_kernel.sh [--clean]
 #
 # Options:
-#   --clean    Wipe the build cache volumes and rebuild from scratch.
+#   --clean    Wipe the build tree and rebuild from scratch.
 #              Does NOT wipe the distfiles or APK package caches.
 #
 # Output:
+#   kernel/prepared-source/linux-<kernver>/
 #   kernel/packages/x86_64/linux-dhyve-<ver>-r0.apk
 #   kernel/packages/x86_64/linux-dhyve-dev-<ver>-r0.apk
 #   kernel/packages/x86_64/APKINDEX.tar.gz
@@ -43,13 +45,13 @@ set -e
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 KERNEL_DIR="$SCRIPT_DIR/kernel"
 PKG_DIR="$KERNEL_DIR/linux-dhyve"
+BUILD_DIR="$KERNEL_DIR/prepared-source"
 OUT_DIR="$KERNEL_DIR/packages"
 ARTIFACT_DIR="$KERNEL_DIR/artifacts"
 ALPINE_VERSION="3.21"
 BUILDER_IMAGE="alpine:${ALPINE_VERSION}"
 
 # Named Docker volumes for incremental build caching
-VOL_BUILD="dhyve-kernel-build"
 VOL_DISTFILES="dhyve-kernel-distfiles"
 VOL_APK_CACHE="dhyve-kernel-apk-cache"
 
@@ -63,22 +65,18 @@ while [ $# -gt 0 ]; do
 done
 
 # Ensure cache volumes exist (no-op if already present)
-for vol in "$VOL_BUILD" "$VOL_DISTFILES" "$VOL_APK_CACHE"; do
+for vol in "$VOL_DISTFILES" "$VOL_APK_CACHE"; do
     docker volume inspect "$vol" >/dev/null 2>&1 || docker volume create "$vol"
 done
 
 if [ "$DO_CLEAN" -eq 1 ]; then
     echo "=== Cleaning kernel build cache and output packages ==="
-    # Wipe the compiled object tree so the next run is a full rebuild.
-    # Distfiles and APK package caches are intentionally preserved.
-    docker run --rm \
-        -v "${VOL_BUILD}:/build-cache" \
-        alpine:3.21 \
-        sh -c "rm -rf /build-cache/*"
+    rm -rf "$BUILD_DIR"
     rm -rf "$OUT_DIR"
     rm -rf "$ARTIFACT_DIR"
 fi
 
+mkdir -p "$BUILD_DIR"
 mkdir -p "$OUT_DIR"
 mkdir -p "$ARTIFACT_DIR"
 
@@ -86,12 +84,11 @@ echo "=== Building linux-dhyve kernel APK ==="
 echo "    Alpine:        ${ALPINE_VERSION}"
 echo "    Output:        ${OUT_DIR}"
 echo "    Artifacts:     ${ARTIFACT_DIR}"
-echo "    Build cache:   Docker volume ${VOL_BUILD}"
+echo "    Build tree:    ${BUILD_DIR}"
 echo "    Distfiles:     Docker volume ${VOL_DISTFILES}"
 echo "    APK cache:     Docker volume ${VOL_APK_CACHE}"
 echo ""
-if docker run --rm -v "${VOL_BUILD}:/build-cache" alpine:3.21 \
-        sh -c 'ls /build-cache/ 2>/dev/null | grep -q .'; then
+if find "$BUILD_DIR" -mindepth 1 -maxdepth 1 -print -quit | grep -q .; then
     echo "    Warm cache detected - incremental build (~5-15 min for config changes)."
 else
     echo "    Cold cache - full build (~1-2 hours). Go get a coffee."
@@ -104,7 +101,7 @@ docker run --rm \
     -v "${OUT_DIR}:/home/builder/packages" \
     -v "${ARTIFACT_DIR}:/home/builder/artifacts" \
     -v "${KERNEL_DIR}/build-inside.sh:/build-inside.sh:ro" \
-    -v "${VOL_BUILD}:/home/builder/cache/build" \
+    -v "${BUILD_DIR}:/home/builder/cache/build" \
     -v "${VOL_DISTFILES}:/var/cache/distfiles" \
     -v "${VOL_APK_CACHE}:/var/cache/apk" \
     "${BUILDER_IMAGE}" \

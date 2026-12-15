@@ -20,6 +20,7 @@ alpine-base.sqfs
 System.map-dhyve
 
 # APK build outputs (from build_kernel.sh)
+kernel/prepared-source/
 kernel/packages/
 kernel/artifacts/
 

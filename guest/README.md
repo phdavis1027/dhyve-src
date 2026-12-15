@@ -41,6 +41,7 @@ device and mounted at `/test`.
 | `kernel/linux-dhyve/APKBUILD` | Alpine kernel package build script (fork of `linux-lts`) |
 | `kernel/linux-dhyve/dhyve.config` | Determinism config fragment applied on top of Alpine's `virt` config |
 | `kernel/linux-dhyve/0001-dhyve-determinism.patch` | Kconfig + tlbflush patches for determinism |
+| `kernel/prepared-source/` | Host-visible prepared kernel source and build objects |
 | `kernel/packages/` | Built APK output (produced by `build_kernel.sh`) |
 | `initramfs-init` | Custom `/init` script bundled into `initramfs-dhyve` |
 | `build_kernel.sh` | Build `linux-dhyve` APK using abuild in Docker |
@@ -60,7 +61,7 @@ device and mounted at `/test`.
 Only needed when the kernel version, determinism patch, or config changes.
 
 ```sh
-./build_kernel.sh          # produces kernel/packages/x86_64/linux-dhyve-*.apk
+./build_kernel.sh          # prepares source under kernel/prepared-source/ and produces APKs
 ```
 
 ### Step 2: Build the live image artifacts (fast, ~5 minutes)

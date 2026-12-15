@@ -47,6 +47,7 @@ pub async fn rsync_all(config: &Config, repo_root: &Path) -> Result<()> {
         );
 
         let pairs: Vec<(Option<&PathBuf>, &str)> = vec![
+            (artifacts.linux_source.as_ref(), "linux-6.12"),
             (
                 artifacts.vmlinux_compressed.as_ref(),
                 "vmlinux-dhyve-compressed",
