@@ -5,16 +5,21 @@ use tokio::net::UnixStream;
 use crate::config;
 use crate::remote::is_on_server;
 
-pub async fn run() -> Result<()> {
+pub async fn run(clean: bool) -> Result<()> {
     let (cfg, _repo_root) = config::load()?;
 
+    let mut args = vec!["build"];
+    if clean {
+        args.push("--clean");
+    }
+
     if !is_on_server() {
-        return crate::remote::relay(&cfg, &["build"]).await;
+        return crate::remote::relay(&cfg, &args[..]).await;
     }
 
     let workspace = cfg.workspace.effective_name();
     let mut stream = UnixStream::connect(&cfg.server.socket).await?;
-    write_message(&mut stream, &ClientMessage::Build { workspace }).await?;
+    write_message(&mut stream, &ClientMessage::Build { workspace, clean }).await?;
 
     loop {
         let msg: ServerMessage = read_message(&mut stream).await?;

@@ -202,7 +202,9 @@ impl Daemon {
                 self.handle_push_check(&mut stream, workspace).await
             }
             ClientMessage::Status => self.handle_status(&mut stream).await,
-            ClientMessage::Build { workspace } => self.handle_build(&mut stream, workspace).await,
+            ClientMessage::Build { workspace, clean } => {
+                self.handle_build(&mut stream, workspace, clean).await
+            }
             ClientMessage::Debug {
                 workspace,
                 command,
@@ -517,6 +519,7 @@ impl Daemon {
         self: &Arc<Self>,
         stream: &mut UnixStream,
         workspace: String,
+        clean: bool,
     ) -> Result<()> {
         {
             let inner = self.inner.lock().await;
@@ -561,7 +564,7 @@ impl Daemon {
 
         let runner = JobRunner::new(&self.config, &job);
         let response_tx = job.response_tx.clone();
-        let mut build_fut = std::pin::pin!(runner.build_only(&response_tx));
+        let mut build_fut = std::pin::pin!(runner.build_only(&response_tx, clean));
         let mut exit_code = 1;
 
         loop {

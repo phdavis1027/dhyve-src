@@ -63,7 +63,7 @@ async fn main() -> Result<()> {
         Command::Queue => commands::queue::run().await,
         Command::Cancel { test_id } => commands::cancel::run(test_id).await,
         Command::Status => commands::status::run().await,
-        Command::Build => commands::build::run().await,
+        Command::Build { clean } => commands::build::run(clean).await,
         Command::Debug(args) => commands::debug::run(args).await,
         Command::Director(args) => commands::director::run(args).await,
         Command::Rip { args } => commands::rip::run(args).await,

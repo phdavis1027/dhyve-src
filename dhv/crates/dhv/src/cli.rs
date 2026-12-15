@@ -52,7 +52,11 @@ pub enum Command {
     Status,
 
     /// Build libvmmapi, vmm.ko, and bhyve in the server workspace.
-    Build,
+    Build {
+        /// Delete existing artifacts, triggering a full build.
+        #[arg(long)]
+        clean: bool,
+    },
 
     /// Start, reuse, stop, or execute commands in a debug VM session.
     Debug(DebugArgs),

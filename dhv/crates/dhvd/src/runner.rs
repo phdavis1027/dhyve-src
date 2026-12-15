@@ -39,10 +39,10 @@ impl<'a> JobRunner<'a> {
         Self { config, job }
     }
 
-    pub async fn build_only(&self, response_tx: &mpsc::Sender<ServerMessage>) -> i32 {
+    pub async fn build_only(&self, response_tx: &mpsc::Sender<ServerMessage>, clean: bool) -> i32 {
         let workspace_path = format!("{}/{}", self.config.server.base_path, self.job.workspace);
 
-        match self.build(&workspace_path, response_tx).await {
+        match self.build(&workspace_path, response_tx, clean).await {
             Ok(()) => 0,
             Err((e, build_output)) => {
                 warn!("build-only {}: build failed: {}", self.job.workspace, e);
@@ -172,7 +172,7 @@ impl<'a> JobRunner<'a> {
             Err(e) => warn!("job {}: could not checksum vmm.ko: {}", self.job.test_id, e),
         }
 
-        if let Err((e, build_output)) = self.build(&workspace_path, response_tx).await {
+        if let Err((e, build_output)) = self.build(&workspace_path, response_tx, false).await {
             warn!("job {}: build failed: {}", self.job.test_id, e);
             for (stream, line) in build_output {
                 let _ = response_tx
@@ -224,6 +224,7 @@ impl<'a> JobRunner<'a> {
         &self,
         workspace_path: &str,
         response_tx: &mpsc::Sender<ServerMessage>,
+        clean: bool,
     ) -> Result<(), (anyhow::Error, Vec<(Stream, String)>)> {
         let src_path = format!("{}/src", workspace_path);
         let build_path = format!("{}/build", workspace_path);
@@ -234,7 +235,6 @@ impl<'a> JobRunner<'a> {
         let bhyve_path = format!("{}/{}", build_path, self.config.build.binary);
         let libvmmapi_path = format!("{}/libvmmapi.so", build_path);
         let stamp_path = format!("{}/src/.dhv-built", workspace_path);
-        // let snapshot_clean_stamp = format!("{}/src/.dhv-built-snapshot-clean-v1", workspace_path);
         if Path::new(&module_path).exists()
             && Path::new(&bhyve_path).exists()
             && Path::new(&libvmmapi_path).exists()
@@ -242,6 +242,7 @@ impl<'a> JobRunner<'a> {
             && std::fs::symlink_metadata(&libvmmapi_path)
                 .map(|m| m.file_type().is_symlink())
                 .unwrap_or(false)
+            && !clean
         {
             let libvmmapi_target =
                 std::fs::read_link(&libvmmapi_path).map_err(|e| (e.into(), vec![]))?;
@@ -300,80 +301,68 @@ impl<'a> JobRunner<'a> {
 
         let mut output: Vec<(Stream, String)> = Vec::new();
 
-        // if !Path::new(&snapshot_clean_stamp).exists() {
-        //     // One-time cleanup after enabling MK_BHYVE_SNAPSHOT so we don't
-        //     // link snapshot objects against stale non-snapshot objects.
-        //     self.run_build_step(
-        //         "make",
-        //         &[
-        //             "-C",
-        //             &format!("{}/lib/libvmmapi", src_path),
-        //             &format!("SRCTOP={}", src_path),
-        //             "MK_BHYVE_SNAPSHOT=yes",
-        //             "clean",
-        //         ],
-        //         &mut output,
-        //     )
-        //     .await
-        //     .map_err(|e| (e, std::mem::take(&mut output)))?;
-        //     self.run_build_step(
-        //         "make",
-        //         &[
-        //             "-C",
-        //             &format!("{}/sys/modules/vmm", src_path),
-        //             &format!("SRCTOP={}", src_path),
-        //             "MK_BHYVE_SNAPSHOT=yes",
-        //             "clean",
-        //         ],
-        //         &mut output,
-        //     )
-        //     .await
-        //     .map_err(|e| (e, std::mem::take(&mut output)))?;
-        //     self.run_build_step(
-        //         "make",
-        //         &[
-        //             "-C",
-        //             &format!("{}/usr.sbin/bhyve", src_path),
-        //             &format!("SRCTOP={}", src_path),
-        //             "MK_BHYVE_SNAPSHOT=yes",
-        //             "clean",
-        //         ],
-        //         &mut output,
-        //     )
-        //     .await
-        //     .map_err(|e| (e, std::mem::take(&mut output)))?;
-        //     std::fs::write(&snapshot_clean_stamp, "")
-        //         .map_err(|e| (e.into(), std::mem::take(&mut output)))?;
-        // }
-
         // Build libvmmapi first so bhyve can link and run against the matching
         // workspace copy rather than the host's /usr/lib version.
-        self.run_build_step(
-            "make",
-            &[
-                "-C",
-                &format!("{}/lib/libvmmapi", src_path),
-                &format!("SRCTOP={}", src_path),
-                "MK_BHYVE_SNAPSHOT=yes",
-            ],
-            &mut output,
-        )
-        .await
-        .map_err(|e| (e, std::mem::take(&mut output)))?;
+        {
+            if clean {
+                self.run_build_step(
+                    "make",
+                    &[
+                        "-C",
+                        &format!("{}/lib/libvmmapi", src_path),
+                        &format!("SRCTOP={}", src_path),
+                        "clean",
+                    ],
+                    &mut output,
+                )
+                .await
+                .map_err(|e| (e, std::mem::take(&mut output)))?;
+            }
+
+            self.run_build_step(
+                "make",
+                &[
+                    "-C",
+                    &format!("{}/lib/libvmmapi", src_path),
+                    &format!("SRCTOP={}", src_path),
+                    "MK_BHYVE_SNAPSHOT=yes",
+                ],
+                &mut output,
+            )
+            .await
+            .map_err(|e| (e, std::mem::take(&mut output)))?;
+        }
 
         // Build vmm.ko
-        self.run_build_step(
-            "make",
-            &[
-                "-C",
-                &format!("{}/sys/modules/vmm", src_path),
-                &format!("SRCTOP={}", src_path),
-                "MK_BHYVE_SNAPSHOT=yes",
-            ],
-            &mut output,
-        )
-        .await
-        .map_err(|e| (e, std::mem::take(&mut output)))?;
+        {
+            if clean {
+                self.run_build_step(
+                    "make",
+                    &[
+                        "-C",
+                        &format!("{}/sys/modules/vmm", src_path),
+                        &format!("SRCTOP={}", src_path),
+                        "clean",
+                    ],
+                    &mut output,
+                )
+                .await
+                .map_err(|e| (e, std::mem::take(&mut output)))?;
+            }
+
+            self.run_build_step(
+                "make",
+                &[
+                    "-C",
+                    &format!("{}/sys/modules/vmm", src_path),
+                    &format!("SRCTOP={}", src_path),
+                    "MK_BHYVE_SNAPSHOT=yes",
+                ],
+                &mut output,
+            )
+            .await
+            .map_err(|e| (e, std::mem::take(&mut output)))?;
+        }
 
         // Derive the FreeBSD obj tree root for this workspace.
         // make(1) places objects under /usr/obj/{SRCTOP}/amd64.amd64/ when
@@ -409,18 +398,35 @@ impl<'a> JobRunner<'a> {
             .map_err(|e| (e.into(), std::mem::take(&mut output)))?;
 
         // Build bhyve
-        self.run_build_step(
-            "make",
-            &[
-                "-C",
-                &format!("{}/usr.sbin/bhyve", src_path),
-                &format!("SRCTOP={}", src_path),
-                "MK_BHYVE_SNAPSHOT=yes",
-            ],
-            &mut output,
-        )
-        .await
-        .map_err(|e| (e, std::mem::take(&mut output)))?;
+        {
+            if clean {
+                self.run_build_step(
+                    "make",
+                    &[
+                        "-C",
+                        &format!("{}/usr.sbin/bhyve", src_path),
+                        &format!("SRCTOP={}", src_path),
+                        "clean",
+                    ],
+                    &mut output,
+                )
+                .await
+                .map_err(|e| (e, std::mem::take(&mut output)))?;
+            }
+
+            self.run_build_step(
+                "make",
+                &[
+                    "-C",
+                    &format!("{}/usr.sbin/bhyve", src_path),
+                    &format!("SRCTOP={}", src_path),
+                    "MK_BHYVE_SNAPSHOT=yes",
+                ],
+                &mut output,
+            )
+            .await
+            .map_err(|e| (e, std::mem::take(&mut output)))?;
+        }
 
         // Copy bhyve to workspace build/
         replace_file(

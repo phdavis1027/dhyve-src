@@ -41,8 +41,8 @@ pub enum ClientMessage {
     /// Trigger a cleanup sweep (rejected if a job is running).
     /// `confirmed` must be true; the client asks interactively before sending.
     Clean { confirmed: bool },
-    /// Trigger an incremental build of vmm.ko and bhyve for `workspace`.
-    Build { workspace: String },
+    /// Trigger a build of vmm.ko and bhyve for `workspace`.
+    Build { workspace: String, clean: bool },
     /// Start, reuse, stop, or execute a command in a debug VM session.
     Debug {
         workspace: String,

@@ -24,5 +24,5 @@ pub async fn run(check_only: bool) -> Result<()> {
 
     // Always follow a successful push with an incremental remote build so the
     // workspace bhyve/vmm.ko match the pushed source tree.
-    crate::commands::build::run().await
+    crate::commands::build::run(false).await
 }
