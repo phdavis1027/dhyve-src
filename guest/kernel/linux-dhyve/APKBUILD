@@ -43,6 +43,7 @@ source="https://cdn.kernel.org/pub/linux/kernel/v${pkgver%%.*}.x/linux-$_kernver
 	0023-dhyve-rng-no-timing-entropy.patch
 	0024-dhyve-vmgenid-no-rng.patch
 	0025-dhyve-vmgenid-no-devm-kmalloc.patch
+	0026-dhyve-spurious-fault-trace.patch
 	virt.x86_64.config
 	dhyve.config
 	"
@@ -275,6 +276,7 @@ sha512sums="
   SKIP  0023-dhyve-rng-no-timing-entropy.patch
   SKIP  0024-dhyve-vmgenid-no-rng.patch
   SKIP  0025-dhyve-vmgenid-no-devm-kmalloc.patch
+  SKIP  0026-dhyve-spurious-fault-trace.patch
   SKIP  virt.x86_64.config
 	SKIP  dhyve.config
 	"
