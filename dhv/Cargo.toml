@@ -35,8 +35,6 @@ chrono = { version = "0.4", features = ["serde"] }
 # logging
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
-# syscalls
-libc = "0.2"
 # temp files
 tempfile = "3"
 # compression / extraction
