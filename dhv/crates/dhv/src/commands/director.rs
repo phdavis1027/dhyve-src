@@ -1362,9 +1362,9 @@ async fn upload_artifact(
 fn build_artifact(repo_root: &Path, args: &DirectorBuildArgs) -> Result<()> {
     let guest_root = repo_root
         .parent()
-        .map(|parent| parent.join("dhyve-guest"))
+        .map(|parent| parent.join("guest"))
         .filter(|path| path.is_dir())
-        .context("expected sibling ../dhyve-guest repository for director build")?;
+        .context("expected sibling ../guest repository for director build")?;
     let output = args
         .output
         .as_ref()
